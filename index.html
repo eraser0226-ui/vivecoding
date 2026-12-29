@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나의 앱 설계 활동지</title>
+<style>
+:root{--ink:#1d2b3a;--sub:#526274;--line:#c9d3dc;--bg:#f3f6f8;--main:#0b6b62;--soft:#dff1ee;--warn:#9a3412}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:760px;margin:auto;padding:20px 16px 60px}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:23px;margin:0 0 4px}p{margin:4px 0 14px;color:var(--sub)}
+nav{display:flex;gap:6px;margin:18px 0}
+nav button{flex:1;min-height:48px;padding:4px;font-size:15px;background:#fff;border:1px solid var(--line);color:var(--sub);border-radius:8px}
+nav button[aria-current=step]{background:var(--main);color:#fff;border-color:var(--main);font-weight:700}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+label,legend{display:block;font-weight:700;margin:16px 0 6px;padding:0}fieldset{border:0;padding:0;margin:0}
+input,textarea{width:100%;font:inherit;color:inherit;padding:12px;border:1.5px solid #8494a3;border-radius:8px;background:#fff}
+textarea{min-height:88px;resize:vertical}
+button,.link{font:inherit;cursor:pointer;min-height:48px;padding:8px 18px;border-radius:8px;border:1.5px solid var(--main);background:#fff;color:var(--main);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.go{background:var(--main);color:#fff}
+:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.row button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--main)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.foot{display:flex;justify-content:space-between;margin-top:20px}
+pre{white-space:pre-wrap;font:inherit;background:var(--soft);padding:16px;border-radius:8px;margin:12px 0}
+.miss{color:var(--warn);font-weight:700}
+#msg{min-height:28px;color:var(--main);font-weight:700;margin-top:10px}
+#msg:not(:empty){position:sticky;bottom:10px;background:#fff;border:1.5px solid var(--main);border-radius:8px;padding:10px 14px}
+.clear{border-color:var(--warn);color:var(--warn);font-size:15px;margin-top:18px}
+@media(max-width:560px){.pair{grid-template-columns:1fr}nav button{font-size:13px}}
+</style>
+</head>
+<body><main>
+<h1>나의 앱 설계 활동지</h1>
+<p>차례대로 적으면 AI에게 부탁하는 글이 완성돼요. 이름, 학교, 전화번호는 적지 않아요.</p>
+<nav aria-label="단계"></nav>
+<section id="view"></section>
+<div id="msg" role="status"></div>
+<button class="clear" id="clear">처음부터 다시 쓰기</button>
+</main>
+<script>
+/* ===== 선생님이 바꿀 수 있는 부분 ===== */
+const EXAMPLES = {
+  "구구단 퀴즈": {problem:"구구단을 외울 때 지루해요", who:"우리 반 친구들", name:"구구단 탐험대", kind:"퀴즈·게임",
+    screen:"제목, 시작 버튼, 점수", acts:[["시작 버튼을 누르면","구구단 문제가 하나 나와요"],["정답을 맞히면","점수가 1점 올라가요"],["10문제를 다 풀면","내 점수를 보여 줘요"]], mood:"신나는", extra:"틀리면 정답을 알려 주기"},
+  "준비물 확인": {problem:"준비물을 자꾸 깜빡해요", who:"나", name:"가방 지킴이", kind:"기록·확인",
+    screen:"준비물 목록, 추가 버튼", acts:[["추가 버튼을 누르면","새 준비물이 목록에 생겨요"],["준비물을 누르면","챙겼다는 표시가 생겨요"],["모두 챙기면","축하하는 말이 나와요"]], mood:"차분한", extra:""},
+  "역할 뽑기": {problem:"모둠 역할을 정할 때 다퉈요", who:"우리 모둠", name:"공평 뽑기", kind:"뽑기·타이머",
+    screen:"역할 이름 4개, 뽑기 버튼", acts:[["뽑기 버튼을 누르면","1번부터 4번까지 역할이 하나씩 정해져요"],["다시 버튼을 누르면","처음으로 돌아가요"],["",""]], mood:"귀여운", extra:""}
+};
+const KINDS = ["퀴즈·게임","뽑기·타이머","기록·확인","소개·안내"];
+const MOODS = ["귀여운","신나는","차분한","멋진"];
+const RULES = ["초등학교 4학년이 이해할 수 있는 쉬운 한국어로 써 줘.","태블릿에서 손가락으로 누르기 좋게 글자와 버튼을 크게 만들어 줘.",
+  "이름, 사진, 전화번호 같은 개인정보는 입력받지 마.","로그인이나 AI 챗봇처럼 외부 연결이 필요한 기능은 넣지 마."];
+const FIXES = ["버튼을 눌러도 반응이 없어. [어떤 버튼]을 누르면 [어떤 일]이 일어나게 고쳐 줘.","글자가 작아서 읽기 어려워. 더 크게 바꿔 줘.",
+  "다른 것은 그대로 두고 [이 부분]만 [이렇게] 바꿔 줘.","너무 어려워. 4학년에게 맞게 더 쉽게 만들어 줘."];
+/* ===================================== */
+
+const KEY="vibe-worksheet", STEPS=["문제 찾기","앱 정하기","첫 화면","움직임","완성"];
+const blank=()=>({problem:"",who:"",name:"",kind:"",screen:"",acts:[["",""],["",""],["",""]],mood:"",extra:""});
+let d=blank(), step=0, armed=false;
+try{d={...d,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const $=s=>document.querySelector(s), view=$("#view");
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+const say=t=>$("#msg").textContent=t;
+const el=(t,p={},...k)=>{const n=document.createElement(t);for(const[a,v]of Object.entries(p))a.startsWith("on")?n.addEventListener(a.slice(2),v):a in n?n[a]=v:n.setAttribute(a,v);n.append(...k);return n};
+function field(key,label,hint,big){const i=el(big?"textarea":"input",{id:key,value:d[key],placeholder:hint,maxLength:300,oninput:e=>{d[key]=e.target.value;save()}});return[el("label",{htmlFor:key},label),i]}
+function picks(key,label,list){return el("fieldset",{},el("legend",{},label),el("div",{className:"row"},...list.map(v=>el("button",{type:"button","aria-pressed":String(d[key]===v),onclick:e=>{d[key]=v;save();for(const b of e.target.parentNode.children)b.setAttribute("aria-pressed",String(b===e.target))}},v))))}
+const doneActs=()=>d.acts.map(a=>a.map(s=>s.trim())).filter(a=>a[0]&&a[1]);
+function prompt(){
+  const L=["아래 설계대로 웹앱을 만들어 줘.",""], add=(k,v)=>v.trim()&&L.push(`- ${k}: ${v.trim()}`);
+  add("앱 이름",d.name);add("앱 종류",d.kind);add("사용할 사람",d.who);add("해결할 불편함",d.problem);add("첫 화면에 있을 것",d.screen);add("분위기",d.mood);add("더 바라는 점",d.extra);
+  if(doneActs().length)L.push("","[움직임]",...doneActs().map((a,i)=>`${i+1}. ${a[0]} → ${a[1]}`));
+  return L.concat("","[꼭 지킬 것]",RULES.map(r=>"- "+r).join("\n")).join("\n");
+}
+async function copy(t){
+  let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=el("textarea",{value:t});document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}
+  say(ok?"복사했어요. AI 대화창에 붙여넣으세요.":"복사가 안 됐어요. 글을 길게 눌러 직접 복사하세요.");
+}
+const pages=[
+ ()=>[el("h2",{},"어떤 불편함을 해결하고 싶나요?"),el("p",{},"학교나 집에서 귀찮거나 어려웠던 일을 떠올려 보세요."),
+   ...field("problem","불편한 점","예: 준비물을 자꾸 깜빡해요",true),...field("who","누가 쓰면 좋을까요?","예: 우리 반 친구들"),
+   el("label",{},"생각이 안 나면 예시를 불러와서 바꿔 보세요"),
+   el("div",{className:"row"},...Object.keys(EXAMPLES).map(k=>el("button",{type:"button",onclick:()=>{
+     if(JSON.stringify(d)!==JSON.stringify(blank())&&armed!==k){armed=k;say("쓴 내용이 예시로 바뀌어요. 괜찮으면 한 번 더 누르세요.");return}
+     d=structuredClone(EXAMPLES[k]);save();show(0);say("예시를 불러왔어요. 내 생각으로 바꿔 보세요.")}},k)))],
+ ()=>[el("h2",{},"어떤 앱을 만들까요?"),el("p",{},"가장 비슷한 종류를 하나 고르세요."),...field("name","앱 이름","예: 가방 지킴이"),picks("kind","앱 종류",KINDS)],
+ ()=>[el("h2",{},"앱을 켜면 무엇이 보이나요?"),el("p",{},"종이에 먼저 그려 본 뒤, 화면에 있는 것을 글로 옮겨 보세요."),...field("screen","첫 화면에 있을 것","예: 제목, 시작 버튼, 점수",true),picks("mood","분위기",MOODS)],
+ ()=>[el("h2",{},"누르면 무슨 일이 생기나요?"),el("p",{},"한 줄에 한 가지씩, 두 줄 이상 적어 보세요."),
+   ...d.acts.map((a,i)=>el("div",{className:"pair"},...[0,1].map(j=>el("input",{value:a[j],maxLength:150,"aria-label":`움직임 ${i+1} ${j?"생기는 일":"하는 일"}`,placeholder:j?"예: 문제가 하나 나와요":"예: 시작 버튼을 누르면",oninput:e=>{d.acts[i][j]=e.target.value;save()}})))),
+   ...field("extra","더 바라는 점 (안 써도 돼요)","예: 틀리면 정답을 알려 주기",true)],
+ ()=>{const miss=[[d.problem,"불편한 점",0],[d.name,"앱 이름",1],[d.kind,"앱 종류",1],[d.screen,"첫 화면",2]].filter(x=>!x[0].trim());if(doneActs().length<2)miss.push(["","움직임 두 줄",3]);
+   return[el("h2",{},"AI에게 부탁할 글이에요"),
+   ...(miss.length?[el("p",{className:"miss"},"더 적으면 AI가 더 잘 알아들어요. 눌러서 채워 보세요."),el("div",{className:"row"},...miss.map(m=>el("button",{type:"button",onclick:()=>show(m[2])},m[1])))]:[el("p",{},"내 생각과 같은지 소리 내어 읽어 보세요.")]),
+   el("pre",{id:"out"},prompt()),
+   el("div",{className:"row"},el("button",{type:"button",className:"go",onclick:()=>copy(prompt())},"글 복사하기"),
+     el("a",{className:"link",href:"https://www.canva.com/",target:"_blank",rel:"noopener"},"캔바 열기"),el("a",{className:"link",href:"https://gemini.google.com/",target:"_blank",rel:"noopener"},"제미나이 열기")),
+   el("label",{},"만든 앱이 생각과 다를 때"),el("p",{},"한 번에 한 가지만 부탁해요. 누르면 복사돼요. [ ] 안은 내 말로 바꾸세요."),
+   el("div",{className:"row"},...FIXES.map(f=>el("button",{type:"button",style:"font-weight:400;text-align:left",onclick:()=>copy(f)},f)))]}
+];
+function show(n){step=n;armed=false;say("");
+  $("nav").replaceChildren(...STEPS.map((s,i)=>{const b=el("button",{type:"button",onclick:()=>show(i)},s);if(i===n)b.setAttribute("aria-current","step");return b}));
+  view.replaceChildren(...pages[n](),el("div",{className:"foot"},n?el("button",{type:"button",onclick:()=>show(n-1)},"이전"):el("span"),n<4?el("button",{type:"button",className:"go",onclick:()=>show(n+1)},"다음"):el("span")));
+  scrollTo(0,0)}
+$("#clear").addEventListener("click",()=>{if(armed!=="clear"){armed="clear";say("쓴 내용이 모두 지워져요. 지우려면 한 번 더 누르세요.");return}d=blank();save();show(0);say("모두 지웠어요.")});
+show(0);
+</script>
+</body></html>
